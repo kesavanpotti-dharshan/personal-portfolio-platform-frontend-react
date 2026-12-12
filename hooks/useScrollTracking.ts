@@ -1,69 +1,48 @@
 import { useEffect, useState } from "react";
 
-const SECTIONS = [
-  "home",
+export const SECTIONS = [
+  "top",
+  "impact",
+  "leadership",
+  "work",
   "experience",
-  "skills",
-  "projects",
-  "certifications",
+  "credentials",
   "contact",
-];
+] as const;
 
 export function useScrollTracking() {
-  const [activeSection, setActiveSection] = useState("home");
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("top");
 
   useEffect(() => {
     const handleScroll = () => {
-      // Update Active Section
       const current = SECTIONS.find((section) => {
-        const element = document.getElementById(section);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          return rect.top <= 150 && rect.bottom >= 150;
-        }
-        return false;
+        const rect = document.getElementById(section)?.getBoundingClientRect();
+        return rect ? rect.top <= 150 && rect.bottom >= 150 : false;
       });
       if (current) setActiveSection(current);
-
-      // Update Scroll Progress
-      const winScroll =
-        document.body.scrollTop || document.documentElement.scrollTop;
-      const height =
-        document.documentElement.scrollHeight -
-        document.documentElement.clientHeight;
-      const scrolled = (winScroll / height) * 100;
-      setScrollProgress(scrolled);
-
-      // Back to Top Visibility
-      setShowBackToTop(winScroll > 500);
     };
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
 
-    // Intersection Observer for reveal animations
-    const observerOptions = {
-      threshold: 0.1,
-      rootMargin: "0px 0px -100px 0px",
-    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("active");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -80px 0px" },
+    );
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("active");
-        }
-      });
-    }, observerOptions);
-
-    const revealElements = document.querySelectorAll(".reveal");
-    revealElements.forEach((el) => observer.observe(el));
+    document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      revealElements.forEach((el) => observer.unobserve(el));
+      observer.disconnect();
     };
   }, []);
 
-  return { activeSection, scrollProgress, showBackToTop };
+  return { activeSection };
 }
